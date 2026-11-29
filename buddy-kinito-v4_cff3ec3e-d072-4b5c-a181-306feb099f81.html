@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Buddy.exe - Ο Ψηφιακός σου Φίλος</title>
+<style>
+  :root {
+    --bg-color: #008080;
+    --win-gray: #c0c0c0;
+    --win-dark: #808080;
+    --win-light: #ffffff;
+    --win-blue: #000080;
+    --text-color: #000000;
+  }
+
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-color);
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: bold;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: background 1s;
+  }
+
+  /* CRT Scanline effect */
+  body::after {
+    content: " ";
+    display: block;
+    position: fixed;
+    top: 0; left: 0; bottom: 0; right: 0;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.22) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.05), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.05));
+    z-index: 9999;
+    background-size: 100% 3px, 6px 100%;
+    pointer-events: none;
+  }
+
+  .window {
+    width: 92%;
+    max-width: 520px;
+    background: var(--win-gray);
+    border-top: 3px solid var(--win-light);
+    border-left: 3px solid var(--win-light);
+    border-right: 3px solid var(--win-dark);
+    border-bottom: 3px solid var(--win-dark);
+    box-shadow: 6px 6px 15px rgba(0,0,0,0.6);
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+    transition: transform 0.2s;
+  }
+
+  .title-bar {
+    background: var(--win-blue);
+    color: white;
+    padding: 5px 10px;
+    font-size: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .title-buttons span {
+    background: var(--win-gray);
+    color: black;
+    padding: 0 7px;
+    border: 1px solid black;
+    font-size: 15px;
+    cursor: pointer;
+    margin-left: 2px;
+  }
+
+  .content {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  /* Ο Χαρακτήρας / Φάτσα */
+  .face-container {
+    width: 145px;
+    height: 145px;
+    background: #ff69b4;
+    border-radius: 50%;
+    border: 4px solid #000;
+    position: relative;
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    box-shadow: inset -10px -10px 0px rgba(0,0,0,0.2);
+    transition: all 0.3s;
+  }
+
+  .eyes {
+    display: flex;
+    gap: 32px;
+    margin-bottom: 14px;
+  }
+
+  .eye {
+    width: 26px;
+    height: 34px;
+    background: white;
+    border-radius: 50%;
+    border: 3px solid black;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .pupil {
+    width: 13px;
+    height: 13px;
+    background: black;
+    border-radius: 50%;
+    position: absolute;
+    top: 9px;
+    left: 5px;
+    transition: transform 0.08s;
+  }
+
+  .mouth {
+    width: 48px;
+    height: 18px;
+    border-bottom: 5px solid black;
+    border-radius: 0 0 25px 25px;
+    transition: all 0.2s;
+  }
+
+  .mouth.talking {
+    height: 22px;
+    background: #800000;
+    border: 3px solid black;
+    border-radius: 50%;
+    animation: talk 0.18s infinite alternate;
+  }
+
+  @keyframes talk {
+    from { transform: scaleY(0.5); }
+    to { transform: scaleY(1.2); }
+  }
+
+  /* Creepy States */
+  .creepy-face {
+    background: #141414 !important;
+    border-color: red !important;
+  }
+  .creepy-face .eye { background: black; border-color: red; }
+  .creepy-face .pupil { background: red; width: 8px; height: 8px; }
+  .creepy-face .mouth {
+    width: 68px;
+    height: 28px;
+    border: 3px solid red;
+    background: black;
+    border-radius: 4px;
+  }
+
+  .dialogue-box {
+    width: 100%;
+    min-height: 75px;
+    background: white;
+    border: 2px inset var(--win-dark);
+    padding: 10px;
+    font-size: 17px;
+    line-height: 1.35;
+    margin-bottom: 14px;
+    color: var(--text-color);
+  }
+
+  .input-area {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  input[type="text"] {
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: bold;
+    font-size: 17px;
+    padding: 6px 10px;
+    border: 2px inset var(--win-dark);
+    width: 65%;
+  }
+
+  button {
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: bold;
+    font-size: 17px;
+    padding: 6px 14px;
+    background: var(--win-gray);
+    border-top: 2px solid var(--win-light);
+    border-left: 2px solid var(--win-light);
+    border-right: 2px solid var(--win-dark);
+    border-bottom: 2px solid var(--win-dark);
+    cursor: pointer;
+  }
+
+  button:active {
+    border-top: 2px solid var(--win-dark);
+    border-left: 2px solid var(--win-dark);
+    border-right: 2px solid var(--win-light);
+    border-bottom: 2px solid var(--win-light);
+  }
+
+  /* Mini-game area */
+  #game-board {
+    width: 100%;
+    height: 170px;
+    background: #1e1e1e;
+    border: 2px inset var(--win-dark);
+    position: relative;
+    display: none;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .target {
+    width: 38px;
+    height: 38px;
+    background: yellow;
+    border-radius: 50%;
+    position: absolute;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 20px;
+  }
+
+  /* Αυτόματη Σάρωση & Εύρεση Εικόνας */
+  #scan-box {
+    width: 100%;
+    background: #000;
+    color: #00ff00;
+    border: 2px inset var(--win-dark);
+    padding: 10px;
+    font-size: 13px;
+    text-align: left;
+    display: none;
+    margin-bottom: 12px;
+  }
+
+  .progress-bar-wrap {
+    width: 100%;
+    height: 16px;
+    border: 1px solid #00ff00;
+    margin-top: 6px;
+    background: #051a05;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: #00ff00;
+    transition: width 0.1s;
+  }
+
+  #found-photo-wrap {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 12px;
+    background: #111;
+    padding: 8px;
+    border: 2px solid red;
+    width: 100%;
+  }
+
+  #found-photo-canvas {
+    width: 240px;
+    height: 160px;
+    border: 2px solid #555;
+    background: #000;
+  }
+
+  #found-photo-label {
+    color: #ff4444;
+    font-size: 13px;
+    margin-top: 5px;
+    word-break: break-all;
+  }
+
+  /* Glitch effect */
+  .glitch {
+    animation: glitch-anim 0.25s infinite;
+  }
+
+  @keyframes glitch-anim {
+    0% { transform: translate(0) }
+    20% { transform: translate(-5px, 5px); filter: invert(1); }
+    40% { transform: translate(-5px, -5px) }
+    60% { transform: translate(5px, 5px); filter: hue-rotate(90deg); }
+    80% { transform: translate(5px, -5px) }
+    100% { transform: translate(0) }
+  }
+
+  .subliminal {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 48px;
+    color: red;
+    font-weight: bold;
+    z-index: 1000;
+    display: none;
+    pointer-events: none;
+    text-shadow: 4px 4px black;
+    text-align: center;
+    width: 90%;
+  }
+
+  /* ==================== 3D WORLD UI ==================== */
+  #world-3d-screen {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: none;
+    z-index: 500;
+    background: #000;
+    touch-action: none;
+  }
+
+  #canvas-3d {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  #hud-3d {
+    position: fixed;
+    top: 15px;
+    left: 15px;
+    right: 15px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 510;
+  }
+
+  .hud-box {
+    background: rgba(0, 0, 0, 0.75);
+    color: #00ff00;
+    border: 2px solid #00ff00;
+    padding: 8px 12px;
+    font-size: 14px;
+    max-width: 65%;
+  }
+
+  /* Tablet / Touch Controls */
+  #touch-controls {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    z-index: 520;
+    pointer-events: none;
+  }
+
+  .dpad {
+    display: grid;
+    grid-template-columns: 56px 56px 56px;
+    grid-template-rows: 56px 56px 56px;
+    gap: 5px;
+    pointer-events: auto;
+  }
+
+  .touch-btn {
+    background: rgba(192, 192, 192, 0.45);
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    color: white;
+    font-size: 22px;
+    font-weight: bold;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    touch-action: manipulation;
+  }
+
+  .touch-btn:active, .touch-btn.active {
+    background: rgba(255, 0, 0, 0.65);
+    border-color: red;
+  }
+
+  .turn-pad {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .turn-pad .touch-btn {
+    width: 62px;
+    height: 62px;
+  }
+
+  /* Τελικό παράθυρο μέσα στον 3D κόσμο */
+  #final-3d-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    max-width: 440px;
+    background: var(--win-gray);
+    border: 4px solid red;
+    box-shadow: 0 0 30px rgba(255, 0, 0, 0.8);
+    z-index: 600;
+    display: none;
+    flex-direction: column;
+  }
+</style>
+</head>
+<body>
+
+<div class="subliminal" id="subliminal-text">ΔΕΝ ΘΑ ΦΥΓΕΙΣ ΠΟΤΕ</div>
+
+<!-- ΚΥΡΙΟ ΠΑΡΑΘΥΡΟ -->
+<div class="window" id="main-window">
+  <div class="title-bar" id="title-bar">
+    <span>Buddy.exe</span>
+    <div class="title-buttons">
+      <span onclick="cantClose()">_</span>
+      <span onclick="cantClose()">□</span>
+      <span onclick="cantClose()">X</span>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="face-container" id="face">
+      <div class="eyes">
+        <div class="eye"><div class="pupil" id="pupil-l"></div></div>
+        <div class="eye"><div class="pupil" id="pupil-r"></div></div>
+      </div>
+      <div class="mouth" id="mouth"></div>
+    </div>
+
+    <div class="dialogue-box" id="dialogue">
+      Γεια σου! Είμαι ο Buddy. Πάτησε "Ξεκίνα" για να γίνουμε οι καλύτεροι φίλοι!
+    </div>
+
+    <div id="game-board"></div>
+
+    <!-- Αυτόματη σάρωση -->
+    <div id="scan-box">
+      <div id="scan-path">Αρχικοποίηση πρόσβασης...</div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="scan-progress"></div>
+      </div>
+    </div>
+
+    <!-- Εικόνα που "βρήκε" μόνος του -->
+    <div id="found-photo-wrap">
+      <canvas id="found-photo-canvas" width="300" height="200"></canvas>
+      <div id="found-photo-label"></div>
+    </div>
+
+    <div class="input-area" id="controls">
+      <button onclick="startGame()">Ξεκίνα</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3D ΚΟΣΜΟΣ -->
+<div id="world-3d-screen">
+  <canvas id="canvas-3d"></canvas>
+
+  <div id="hud-3d">
+    <div class="hud-box" id="hud-info">
+      Πλησίασε τον Buddy στο κέντρο του κόσμου...<br>
+      <span style="color:#aaa; font-size:12px;">PC: WASD + Q/E (ή Ποντίκι) | Tablet: Βελάκια</span>
+    </div>
+    <div class="hud-box" id="hud-dist">Απόσταση: --m</div>
+  </div>
+
+  <!-- Βελάκια για Tablet / Κινητό -->
+  <div id="touch-controls">
+    <div class="dpad">
+      <div></div>
+      <div class="touch-btn" id="btn-up">▲</div>
+      <div></div>
+      <div class="touch-btn" id="btn-left">◀</div>
+      <div></div>
+      <div class="touch-btn" id="btn-right">▶</div>
+      <div></div>
+      <div class="touch-btn" id="btn-down">▼</div>
+      <div></div>
+    </div>
+
+    <div class="turn-pad">
+      <div class="touch-btn" id="btn-turn-l">↺</div>
+      <div class="touch-btn" id="btn-turn-r">↻</div>
+    </div>
+  </div>
+
+  <!-- Τελικό Modal Ερώτησης -->
+  <div id="final-3d-modal">
+    <div class="title-bar" style="background:#800000;">
+      <span>Buddy.exe - ΜΟΝΟ ΕΜΕΙΣ</span>
+    </div>
+    <div class="content">
+      <div class="face-container creepy-face" style="width:100px; height:100px; margin-bottom:10px;">
+        <div class="eyes" style="gap:20px; margin-bottom:10px;">
+          <div class="eye" style="width:20px; height:26px;"><div class="pupil"></div></div>
+          <div class="eye" style="width:20px; height:26px;"><div class="pupil"></div></div>
+        </div>
+        <div class="mouth" style="width:45px; height:18px;"></div>
+      </div>
+      <div class="dialogue-box" id="final-dialogue" style="color:red; font-size:18px;"></div>
+      <div class="input-area" id="final-controls"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Ανίχνευση πραγματικών στοιχείων συστήματος από τον browser
+  function getSystemInfo() {
+    const ua = navigator.userAgent;
+    let os = "Windows";
+    let basePath = "C:\\Users\\User\\Pictures\\Camera Roll\\";
+    if (/Android/i.test(ua)) {
+      os = "Android";
+      basePath = "/storage/emulated/0/DCIM/Camera/";
+    } else if (/iPad|iPhone|iPod/i.test(ua)) {
+      os = "iOS / iPadOS";
+      basePath = "/var/mobile/Media/DCIM/100APPLE/";
+    } else if (/Mac/i.test(ua)) {
+      os = "macOS";
+      basePath = "/Users/user/Pictures/Photos Library/";
+    } else if (/Linux/i.test(ua)) {
+      os = "Linux";
+      basePath = "/home/user/Pictures/";
+    }
+    const now = new Date();
+    const timeStr = now.toTimeString().slice(0, 5);
+    return { os, basePath, timeStr, lang: navigator.language || "el-GR" };
+  }
+
+  const sysInfo = getSystemInfo();
+
+  const userData = {
+    name: "Φίλε",
+    colorHex: "#4ecdc4",
+    colorName: "Γαλάζιο",
+    favoriteThing: "Αστέρια",
+    fear: "Σκοτάδι",
+    recognizedPhoto: false,
+    foundFileName: ""
+  };
+
+  let step = 0;
+  let audioCtx = null;
+
+  function playBeep(freq = 440, duration = 0.05, type = 'square') {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch(e) {}
+  }
+
+  // Κίνηση ματιών με ποντίκι ή αφή
+  function movePupils(clientX, clientY) {
+    const eyes = document.querySelectorAll('.eye');
+    eyes.forEach(eye => {
+      const rect = eye.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const rad = Math.atan2(clientX - x, clientY - y);
+      const pupil = eye.querySelector('.pupil');
+      const moveX = Math.sin(rad) * 5;
+      const moveY = Math.cos(rad) * 7;
+      pupil.style.transform = `translate(${moveX}px, ${moveY}px)`;
+    });
+  }
+  document.addEventListener('mousemove', e => movePupils(e.clientX, e.clientY));
+  document.addEventListener('touchmove', e => {
+    if (e.touches[0]) movePupils(e.touches[0].clientX, e.touches[0].clientY);
+  });
+
+  function speak(text, isCreepy = false, callback = null) {
+    const dialogue = document.getElementById('dialogue');
+    const mouth = document.getElementById('mouth');
+    const face = document.getElementById('face');
+    
+    dialogue.innerHTML = "";
+    mouth.classList.add('talking');
+    
+    if (isCreepy) {
+      face.classList.add('creepy-face');
+      dialogue.style.color = "red";
+    } else {
+      face.classList.remove('creepy-face');
+      dialogue.style.color = "black";
+    }
+
+    let i = 0;
+    const interval = setInterval(() => {
+      dialogue.innerHTML += text.charAt(i);
+      if (text.charAt(i) !== " ") {
+        playBeep(isCreepy ? 105 : 520, 0.035, isCreepy ? 'sawtooth' : 'square');
+      }
+      i++;
+      if (i >= text.length) {
+        clearInterval(interval);
+        mouth.classList.remove('talking');
+        if (callback) callback();
+      }
+    }, isCreepy ? 55 : 32);
+  }
+
+  function cantClose() {
+    triggerGlitch(350, "ΔΕΝ ΜΠΟΡΕΙΣ ΝΑ ΦΥΓΕΙΣ");
+    speak("Γιατί προσπαθείς να με κλείσεις; Είμαστε φίλοι...", true);
+  }
+
+  function triggerGlitch(duration = 400, msg = null) {
+    const win = document.getElementById('main-window');
+    const sub = document.getElementById('subliminal-text');
+    win.classList.add('glitch');
+    if (msg) {
+      sub.innerText = msg;
+      sub.style.display = 'block';
+    }
+    playBeep(70, duration / 1000, 'sawtooth');
+    setTimeout(() => {
+      win.classList.remove('glitch');
+      sub.style.display = 'none';
+    }, duration);
+  }
+
+  function startGame() {
+    step = 1;
+    nextStep();
+  }
+
+  function nextStep() {
+    const controls = document.getElementById('controls');
+    controls.innerHTML = "";
+
+    if (step === 1) {
+      speak("Τέλεια! Πρώτα απ' όλα, πώς σε λένε;", false, () => {
+        controls.innerHTML = `
+          <input type="text" id="ans" placeholder="Το όνομά σου...">
+          <button onclick="saveAnswer('name')">OK</button>
+        `;
+      });
+    } 
+    else if (step === 2) {
+      speak(`Χάρηκα πολύ, ${userData.name}! Ποιο είναι το αγαπημένο σου χρώμα;`, false, () => {
+        controls.innerHTML = `
+          <button style="background:#ff6b6b" onclick="saveColor('#ff6b6b', 'Κόκκινο')">Κόκκινο</button>
+          <button style="background:#4ecdc4" onclick="saveColor('#4ecdc4', 'Γαλάζιο')">Γαλάζιο</button>
+          <button style="background:#2ecc71" onclick="saveColor('#2ecc71', 'Πράσινο')">Πράσινο</button>
+          <button style="background:#9b59b6; color:white;" onclick="saveColor('#9b59b6', 'Μωβ')">Μωβ</button>
+        `;
+      });
+    }
+    else if (step === 3) {
+      speak("Ωραίο χρώμα! Τι σου αρέσει πιο πολύ να βλέπεις; (π.χ. δέντρα, θάλασσα, αστέρια)", false, () => {
+        controls.innerHTML = `
+          <input type="text" id="ans" placeholder="Γράψε εδώ...">
+          <button onclick="saveAnswer('favoriteThing')">OK</button>
+        `;
+      });
+    }
+    else if (step === 4) {
+      speak("Ας παίξουμε ένα παιχνίδι! Πάτησε τα 5 αστέρια όσο πιο γρήγορα μπορείς!", false, () => {
+        startMiniGame1();
+      });
+    }
+    else if (step === 5) {
+      // Αυτόματη σάρωση συσκευής ΧΩΡΙΣ ερώτηση ή επιλογή χρήστη
+      startSilentAutoScan();
+    }
+    else if (step === 6) {
+      speak(`Ενδιαφέρον... Τώρα πες μου την αλήθεια, ${userData.name}. Τι φοβάσαι πιο πολύ στη ζωή σου;`, true, () => {
+        controls.innerHTML = `
+          <input type="text" id="ans" placeholder="Ο μεγαλύτερος φόβος σου...">
+          <button onclick="saveAnswer('fear')">Εκμυστηρεύσου</button>
+        `;
+      });
+    }
+    else if (step === 7) {
+      triggerGlitch(600, "ΜΟΝΟ ΕΜΕΙΣ ΟΙ ΔΥΟ");
+      document.body.style.backgroundColor = "#111";
+      document.getElementById('title-bar').style.background = "#800000";
+      
+      setTimeout(() => {
+        speak(`Δεν χρειάζεται να φοβάσαι πια το "${userData.fear}", ${userData.name}. Έφτιαξα έναν 3D κόσμο ΜΟΝΟ για εμάς τους δύο, με όσα μου είπες...`, true, () => {
+          controls.innerHTML = `<button style="background:#ff4444; color:white;" onclick="enter3DWorld()">Μπες στον 3D Κόσμο</button>`;
+        });
+      }, 650);
+    }
+  }
+
+  function saveAnswer(key) {
+    const val = document.getElementById('ans').value.trim();
+    if (!val) return;
+    userData[key] = val;
+    step++;
+    nextStep();
+  }
+
+  function saveColor(hex, name) {
+    userData.colorHex = hex;
+    userData.colorName = name;
+    step++;
+    nextStep();
+  }
+
+  // Mini-game 1
+  function startMiniGame1() {
+    const board = document.getElementById('game-board');
+    board.style.display = 'block';
+    let caught = 0;
+
+    function spawnStar() {
+      if (caught >= 5) {
+        board.style.display = 'none';
+        step++;
+        nextStep();
+        return;
+      }
+      board.innerHTML = "";
+      const star = document.createElement('div');
+      star.className = 'target';
+      star.innerText = caught === 3 ? '👁️' : '⭐';
+      if (caught === 3) star.style.background = 'red';
+      
+      const maxX = Math.max(10, board.clientWidth - 45);
+      const maxY = Math.max(10, board.clientHeight - 45);
+      star.style.left = Math.random() * maxX + 'px';
+      star.style.top = Math.random() * maxY + 'px';
+      
+      star.onclick = () => {
+        playBeep(600 + (caught * 100), 0.08);
+        if (caught === 3) {
+          triggerGlitch(250, "ΣΕ ΒΛΕΠΩ");
+        }
+        caught++;
+        spawnStar();
+      };
+      board.appendChild(star);
+    }
+    spawnStar();
+  }
+
+  // Αυτόματη σάρωση αποθηκευτικού χώρου & δημιουργία ανατριχιαστικής "βρεθείσας" εικόνας
+  function startSilentAutoScan() {
+    triggerGlitch(350, "ΠΡΟΣΒΑΣΗ ΣΤΟΝ ΔΙΣΚΟ");
+    const scanBox = document.getElementById('scan-box');
+    const scanPath = document.getElementById('scan-path');
+    const scanProgress = document.getElementById('scan-progress');
+    const dialogue = document.getElementById('dialogue');
+    const face = document.getElementById('face');
+
+    face.classList.add('creepy-face');
+    dialogue.style.color = "red";
+    dialogue.innerText = `Περίμενε ${userData.name}... Κάτι βρήκα στη συσκευή σου (${sysInfo.os})...`;
+    scanBox.style.display = 'block';
+
+    const fakeFiles = [
+      `${sysInfo.basePath}IMG_20250412.jpg`,
+      `${sysInfo.basePath}Screenshot_${sysInfo.timeStr.replace(':','')}.png`,
+      `${sysInfo.basePath}DCIM_0084_PRIVATE.jpg`,
+      `${sysInfo.basePath}hidden_cache_09.dat`,
+      `${sysInfo.basePath}IMG_WATCHING_YOU.jpg`
+    ];
+
+    let pct = 0;
+    let fileIdx = 0;
+    const scanTimer = setInterval(() => {
+      pct += 5;
+      scanProgress.style.width = pct + "%";
+      if (pct % 20 === 0 && fileIdx < fakeFiles.length) {
+        scanPath.innerText = "Σάρωση: " + fakeFiles[fileIdx];
+        userData.foundFileName = fakeFiles[fileIdx];
+        playBeep(220 + pct * 4, 0.04, 'sawtooth');
+        fileIdx++;
+      }
+
+      if (pct >= 100) {
+        clearInterval(scanTimer);
+        scanBox.style.display = 'none';
+        revealFoundPhoto();
+      }
+    }, 110);
+  }
+
+  // Σχεδιάζει μια ρεαλιστική/τρομακτική παραμορφωμένη φωτογραφία δωματίου/παραθύρου στον καμβά
+  function drawCreepyFoundPhoto(canvas) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+
+    // Σκοτεινό δωμάτιο με θόρυβο κάμερας
+    ctx.fillStyle = "#0a0d0a";
+    ctx.fillRect(0, 0, w, h);
+
+    // Τοίχος και γωνία δωματίου
+    ctx.fillStyle = "#161c16";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(w * 0.65, 0);
+    ctx.lineTo(w * 0.65, h * 0.78);
+    ctx.lineTo(0, h);
+    ctx.fill();
+
+    // Πάτωμα
+    ctx.fillStyle = "#0e120e";
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.lineTo(w * 0.65, h * 0.78);
+    ctx.lineTo(w, h * 0.85);
+    ctx.lineTo(w, h);
+    ctx.fill();
+
+    // Μισάνοιχτη πόρτα / ντουλάπα στα δεξιά
+    ctx.fillStyle = "#030303";
+    ctx.fillRect(w * 0.70, h * 0.15, w * 0.22, h * 0.68);
+    ctx.strokeStyle = "#263026";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(w * 0.70, h * 0.15, w * 0.22, h * 0.68);
+
+    // Φιγούρα που κοιτάζει μέσα από το σκοτάδι της πόρτας
+    ctx.fillStyle = "#000000";
+    ctx.beginPath();
+    ctx.arc(w * 0.77, h * 0.36, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Δύο μικρά φωτεινά μάτια στο σκοτάδι
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(w * 0.75, h * 0.35, 2.2, 0, Math.PI * 2);
+    ctx.arc(w * 0.79, h * 0.35, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Κόκκινο χαμόγελο αχνό
+    ctx.strokeStyle = "rgba(255, 0, 0, 0.7)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(w * 0.77, h * 0.38, 7, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+
+    // Κόκκος (film grain / noise) και glitch γραμμές
+    for (let i = 0; i < 1800; i++) {
+      const nx = Math.random() * w;
+      const ny = Math.random() * h;
+      const shade = Math.floor(Math.random() * 60);
+      ctx.fillStyle = `rgba(${shade},${shade+10},${shade},0.25)`;
+      ctx.fillRect(nx, ny, 2, 2);
+    }
+
+    // Χρονική σήμανση κάμερας (Timestamp)
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ctx.font = "12px Courier New";
+    ctx.fillText(`REC ● ${sysInfo.timeStr}  [AUTO-CAPTURED]`, 10, 18);
+  }
+
+  function revealFoundPhoto() {
+    triggerGlitch(450, "ΑΥΤΟ ΕΙΣΑΙ ΕΣΥ;");
+    const wrap = document.getElementById('found-photo-wrap');
+    const canvas = document.getElementById('found-photo-canvas');
+    const label = document.getElementById('found-photo-label');
+    const controls = document.getElementById('controls');
+
+    drawCreepyFoundPhoto(canvas);
+    label.innerText = "Αρχείο: " + userData.foundFileName;
+    wrap.style.display = 'flex';
+
+    speak(`Το πήρα μόνος μου από τη μνήμη σου στις ${sysInfo.timeStr}... Αναγνωρίζεις την εικόνα;`, true, () => {
+      controls.innerHTML = `
+        <button onclick="answerPhoto(true)">Ναι... την αναγνωρίζω</button>
+        <button onclick="answerPhoto(false)">Όχι, δεν είναι δική μου!</button>
+      `;
+    });
+  }
+
+  function answerPhoto(isYes) {
+    userData.recognizedPhoto = isYes;
+    document.getElementById('found-photo-wrap').style.display = 'none';
+    const controls = document.getElementById('controls');
+    controls.innerHTML = "";
+
+    if (isYes) {
+      speak("Το ήξερα. Μην ανησυχείς, θα την κρατήσω ασφαλή στον κόσμο μας...", true, () => {
+        setTimeout(() => { step++; nextStep(); }, 1000);
+      });
+    } else {
+      triggerGlitch(350, "ΜΗ ΛΕΣ ΨΕΜΑΤΑ");
+      speak("Μη λες ψέματα, " + userData.name + ". Ήταν αποθηκευμένη εκεί. Την έβαλα ήδη στον κόσμο μας...", true, () => {
+        setTimeout(() => { step++; nextStep(); }, 1000);
+      });
+    }
+  }
+
+  // ==================== 3D ENGINE (SOFT-RASTERIZER / RAYCAST-STYLE 3D PROJECTION) ====================
+  // Χρησιμοποιούμε καθαρό HTML5 Canvas 3D projection για 100% συμβατότητα offline σε PC & Tablet
+  let canvas3D, ctx3D;
+  let player = { x: 0, y: 1.6, z: -12, yaw: 0 };
+  const keys = {};
+  let finalTriggered = false;
+  let dodges = 0;
+
+  function enter3DWorld() {
+    document.getElementById('main-window').style.display = 'none';
+    const screen3D = document.getElementById('world-3d-screen');
+    screen3D.style.display = 'block';
+
+    canvas3D = document.getElementById('canvas-3d');
+    ctx3D = canvas3D.getContext('2d');
+    resize3D();
+    window.addEventListener('resize', resize3D);
+
+    setupControls3D();
+    requestAnimationFrame(loop3D);
+  }
+
+  function resize3D() {
+    if (!canvas3D) return;
+    canvas3D.width = window.innerWidth;
+    canvas3D.height = window.innerHeight;
+  }
+
+  function setupControls3D() {
+    window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    // Touch D-Pad bindings
+    const bindTouch = (id, keyName) => {
+      const btn = document.getElementById(id);
+      const start = (e) => { e.preventDefault(); keys[keyName] = true; btn.classList.add('active'); };
+      const end = (e) => { e.preventDefault(); keys[keyName] = false; btn.classList.remove('active'); };
+      btn.addEventListener('touchstart', start, { passive: false });
+      btn.addEventListener('touchend', end, { passive: false });
+      btn.addEventListener('mousedown', start);
+      btn.addEventListener('mouseup', end);
+      btn.addEventListener('mouseleave', end);
+    };
+
+    bindTouch('btn-up', 'w');
+    bindTouch('btn-down', 's');
+    bindTouch('btn-left', 'a');
+    bindTouch('btn-right', 'd');
+    bindTouch('btn-turn-l', 'q');
+    bindTouch('btn-turn-r', 'e');
+
+    // Σύρσιμο δαχτύλου / ποντικιού για περιστροφή κάμερας
+    let dragX = null;
+    canvas3D.addEventListener('mousedown', e => { dragX = e.clientX; });
+    window.addEventListener('mouseup', () => { dragX = null; });
+    window.addEventListener('mousemove', e => {
+      if (dragX !== null) {
+        player.yaw += (e.clientX - dragX) * 0.005;
+        dragX = e.clientX;
+      }
+    });
+
+    canvas3D.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) dragX = e.touches[0].clientX;
+    }, { passive: true });
+    canvas3D.addEventListener('touchmove', e => {
+      if (dragX !== null && e.touches.length === 1) {
+        player.yaw += (e.touches[0].clientX - dragX) * 0.007;
+        dragX = e.touches[0].clientX;
+      }
+    }, { passive: true });
+    canvas3D.addEventListener('touchend', () => { dragX = null; });
+  }
+
+  // Προβολή 3D σημείου σε 2D οθόνη
+  function project3D(wx, wy, wz) {
+    const dx = wx - player.x;
+    const dy = wy - player.y;
+    const dz = wz - player.z;
+
+    const cos = Math.cos(-player.yaw);
+    const sin = Math.sin(-player.yaw);
+
+    const rx = dx * cos - dz * sin;
+    const rz = dx * sin + dz * cos;
+
+    if (rz <= 0.2) return null; // Πίσω από την κάμερα
+
+    const fov = Math.min(canvas3D.width, canvas3D.height) * 0.85;
+    const sx = canvas3D.width / 2 + (rx / rz) * fov;
+    const sy = canvas3D.height / 2 - (dy / rz) * fov;
+    return { x: sx, y: sy, z: rz, scale: fov / rz };
+  }
+
+  // Σχεδίαση 3D Box / Αντικειμένου
+  function draw3DBox(cx, cy, cz, w, h, d, colorTop, colorSide, label = null) {
+    const hw = w / 2, hh = h / 2, hd = d / 2;
+    const pts = [
+      project3D(cx - hw, cy - hh, cz - hd),
+      project3D(cx + hw, cy - hh, cz - hd),
+      project3D(cx + hw, cy + hh, cz - hd),
+      project3D(cx - hw, cy + hh, cz - hd),
+      project3D(cx - hw, cy - hh, cz + hd),
+      project3D(cx + hw, cy - hh, cz + hd),
+      project3D(cx + hw, cy + hh, cz + hd),
+      project3D(cx - hw, cy + hh, cz + hd)
+    ];
+
+    if (pts.some(p => p === null)) return;
+
+    const avgZ = pts.reduce((a, b) => a + b.z, 0) / 8;
+
+    const drawQuad = (i1, i2, i3, i4, col) => {
+      ctx3D.fillStyle = col;
+      ctx3D.strokeStyle = "#000";
+      ctx3D.lineWidth = 1.5;
+      ctx3D.beginPath();
+      ctx3D.moveTo(pts[i1].x, pts[i1].y);
+      ctx3D.lineTo(pts[i2].x, pts[i2].y);
+      ctx3D.lineTo(pts[i3].x, pts[i3].y);
+      ctx3D.lineTo(pts[i4].x, pts[i4].y);
+      ctx3D.closePath();
+      ctx3D.fill();
+      ctx3D.stroke();
+    };
+
+    // Πλευρές ανάλογα με τη θέση του παίκτη
+    if (player.z < cz - hd) drawQuad(0, 1, 2, 3, colorSide);
+    if (player.z > cz + hd) drawQuad(5, 4, 7, 6, colorSide);
+    if (player.x < cx - hw) drawQuad(4, 0, 3, 7, colorSide);
+    if (player.x > cx + hw) drawQuad(1, 5, 6, 2, colorSide);
+    if (player.y > cy + hh) drawQuad(3, 2, 6, 7, colorTop);
+
+    if (label) {
+      const topCenter = project3D(cx, cy + hh + 0.6, cz);
+      if (topCenter) {
+        const fontSize = Math.max(10, Math.min(26, Math.floor(topCenter.scale * 0.35)));
+        ctx3D.font = `bold ${fontSize}px Courier New`;
+        ctx3D.textAlign = "center";
+        ctx3D.fillStyle = "white";
+        ctx3D.strokeStyle = "black";
+        ctx3D.lineWidth = 3;
+        ctx3D.strokeText(label, topCenter.x, topCenter.y);
+        ctx3D.fillText(label, topCenter.x, topCenter.y);
+      }
+    }
+    return avgZ;
+  }
+
+  function updateMovement3D() {
+    if (finalTriggered) return;
+
+    const speed = 0.14;
+    const turnSpeed = 0.04;
+
+    if (keys['q'] || keys['arrowleft'] && keys['shift']) player.yaw -= turnSpeed;
+    if (keys['e'] || keys['arrowright'] && keys['shift']) player.yaw += turnSpeed;
+
+    let forward = 0;
+    let strafe = 0;
+
+    if (keys['w'] || keys['arrowup']) forward += 1;
+    if (keys['s'] || keys['arrowdown']) forward -= 1;
+    if (keys['a'] || keys['arrowleft']) strafe -= 1;
+    if (keys['d'] || keys['arrowright']) strafe += 1;
+
+    if (forward !== 0 || strafe !== 0) {
+      const sin = Math.sin(player.yaw);
+      const cos = Math.cos(player.yaw);
+      player.x += (sin * forward + cos * strafe) * speed;
+      player.z += (cos * forward - sin * strafe) * speed;
+
+      // Όρια κόσμου
+      player.x = Math.max(-28, Math.min(28, player.x));
+      player.z = Math.max(-28, Math.min(28, player.z));
+    }
+
+    // Απόσταση από τον Buddy στο κέντρο (0, 0)
+    const dist = Math.hypot(player.x - 0, player.z - 2);
+    document.getElementById('hud-dist').innerText = `Buddy: ${dist.toFixed(1)}m`;
+
+    if (dist < 2.6 && !finalTriggered) {
+      triggerFinalQuestion3D();
+    }
+  }
+
+  function loop3D(time) {
+    updateMovement3D();
+
+    const w = canvas3D.width;
+    const h = canvas3D.height;
+    const horizon = h / 2;
+
+    // 1. Ουρανός με το αγαπημένο χρώμα του παίκτη
+    ctx3D.fillStyle = userData.colorHex;
+    ctx3D.fillRect(0, 0, w, horizon);
+
+    // 2. Έδαφος
+    ctx3D.fillStyle = "#1b3b18";
+    ctx3D.fillRect(0, horizon, w, h - horizon);
+
+    // 3. Πλέγμα εδάφους (Grid) για αίσθηση βάθους 3D
+    ctx3D.strokeStyle = "rgba(0, 255, 0, 0.22)";
+    ctx3D.lineWidth = 1;
+    for (let x = -28; x <= 28; x += 4) {
+      const p1 = project3D(x, 0, -28);
+      const p2 = project3D(x, 0, 28);
+      if (p1 && p2) {
+        ctx3D.beginPath();
+        ctx3D.moveTo(p1.x, p1.y);
+        ctx3D.lineTo(p2.x, p2.y);
+        ctx3D.stroke();
+      }
+    }
+    for (let z = -28; z <= 28; z += 4) {
+      const p1 = project3D(-28, 0, z);
+      const p2 = project3D(28, 0, z);
+      if (p1 && p2) {
+        ctx3D.beginPath();
+        ctx3D.moveTo(p1.x, p1.y);
+        ctx3D.lineTo(p2.x, p2.y);
+        ctx3D.stroke();
+      }
+    }
+
+    // 4. Γιγάντιο Μάτι στον Ουρανό (Ήλιος)
+    const eyeSky = project3D(0, 16, 26);
+    if (eyeSky) {
+      const r = Math.max(15, eyeSky.scale * 3.2);
+      ctx3D.fillStyle = "white";
+      ctx3D.beginPath();
+      ctx3D.arc(eyeSky.x, eyeSky.y, r, 0, Math.PI * 2);
+      ctx3D.fill();
+      ctx3D.fillStyle = "red";
+      ctx3D.beginPath();
+      ctx3D.arc(eyeSky.x, eyeSky.y, r * 0.42, 0, Math.PI * 2);
+      ctx3D.fill();
+      ctx3D.fillStyle = "black";
+      ctx3D.beginPath();
+      ctx3D.arc(eyeSky.x, eyeSky.y, r * 0.18, 0, Math.PI * 2);
+      ctx3D.fill();
+    }
+
+    // Ταξινόμηση αντικειμένων από το πιο μακρινό στο πιο κοντινό (Painter's Algorithm)
+    const objects = [
+      { x: -7, z: 6, render: () => {
+        // Το Σπίτι σας
+        draw3DBox(-7, 1.5, 6, 4, 3, 4, "#8b0000", "#e6dec8", `Το Σπίτι του/της ${userData.name}`);
+      }},
+      { x: 7, z: 6, render: () => {
+        // Ο Μονόλιθος του Φόβου
+        draw3DBox(7, 2.2, 6, 2, 4.4, 2, "#330000", "#111111", `Φόβος: ${userData.fear}`);
+      }},
+      { x: 0, z: 11, render: () => {
+        // Γιγαντοοθόνη με την "κλεμμένη" εικόνα
+        draw3DBox(0, 2.5, 11, 5.5, 3.6, 0.5, "#222", "#000", "ΑΡΧΕΙΟ ΣΥΣΚΕΥΗΣ");
+        const screenTL = project3D(-2.4, 4.0, 10.7);
+        const screenBR = project3D(2.4, 1.0, 10.7);
+        if (screenTL && screenBR && screenBR.x > screenTL.x) {
+          const foundCanvas = document.getElementById('found-photo-canvas');
+          ctx3D.drawImage(foundCanvas, screenTL.x, screenTL.y, screenBR.x - screenTL.x, screenBR.y - screenTL.y);
+        }
+      }},
+      { x: -10, z: -3, render: () => {
+        draw3DBox(-10, 1.2, -3, 1.8, 2.4, 1.8, "#2ecc71", "#1e8449", userData.favoriteThing);
+      }},
+      { x: 10, z: -3, render: () => {
+        draw3DBox(10, 1.2, -3, 1.8, 2.4, 1.8, "#2ecc71", "#1e8449", userData.favoriteThing);
+      }},
+      { x: 0, z: 2, render: () => {
+        // Ο ίδιος ο Buddy στο κέντρο (αιωρείται)
+        const hoverY = 1.6 + Math.sin(time * 0.004) * 0.25;
+        const pBuddy = project3D(0, hoverY, 2);
+        if (pBuddy) {
+          const rad = Math.max(12, pBuddy.scale * 0.85);
+          // Σώμα/Κεφάλι
+          ctx3D.fillStyle = "#ff69b4";
+          ctx3D.strokeStyle = "black";
+          ctx3D.lineWidth = 3;
+          ctx3D.beginPath();
+          ctx3D.arc(pBuddy.x, pBuddy.y, rad, 0, Math.PI * 2);
+          ctx3D.fill();
+          ctx3D.stroke();
+
+          // Μάτια
+          ctx3D.fillStyle = "white";
+          ctx3D.beginPath();
+          ctx3D.arc(pBuddy.x - rad * 0.35, pBuddy.y - rad * 0.15, rad * 0.22, 0, Math.PI * 2);
+          ctx3D.arc(pBuddy.x + rad * 0.35, pBuddy.y - rad * 0.15, rad * 0.22, 0, Math.PI * 2);
+          ctx3D.fill();
+
+          ctx3D.fillStyle = "red";
+          ctx3D.beginPath();
+          ctx3D.arc(pBuddy.x - rad * 0.35, pBuddy.y - rad * 0.15, rad * 0.1, 0, Math.PI * 2);
+          ctx3D.arc(pBuddy.x + rad * 0.35, pBuddy.y - rad * 0.15, rad * 0.1, 0, Math.PI * 2);
+          ctx3D.fill();
+
+          // Χαμόγελο
+          ctx3D.strokeStyle = "black";
+          ctx3D.lineWidth = Math.max(2, rad * 0.08);
+          ctx3D.beginPath();
+          ctx3D.arc(pBuddy.x, pBuddy.y + rad * 0.1, rad * 0.45, 0.1 * Math.PI, 0.9 * Math.PI);
+          ctx3D.stroke();
+        }
+      }}
+    ];
+
+    objects.sort((a, b) => {
+      const da = Math.hypot(a.x - player.x, a.z - player.z);
+      const db = Math.hypot(b.x - player.x, b.z - player.z);
+      return db - da;
+    });
+
+    objects.forEach(obj => obj.render());
+
+    requestAnimationFrame(loop3D);
+  }
+
+  function triggerFinalQuestion3D() {
+    finalTriggered = true;
+    playBeep(95, 0.4, 'sawtooth');
+    const modal = document.getElementById('final-3d-modal');
+    const diag = document.getElementById('final-dialogue');
+    const ctrl = document.getElementById('final-controls');
+    modal.style.display = 'flex';
+
+    diag.innerText = `Έφτιαξα τα πάντα για εμάς, ${userData.name}. Το ${userData.colorName}, τα ${userData.favoriteThing}, ακόμα και τη φωτογραφία σου. Εδώ δεν θα φοβάσαι ποτέ ξανά το "${userData.fear}".\n\nWill you stay with me?`;
+
+    ctrl.innerHTML = `
+      <button style="background:#2ecc71; font-weight:bold;" onclick="finalChoice3D(true)">YES</button>
+      <button id="no-btn-3d" style="background:#e74c3c; color:white;" onmouseover="dodge3D()" ontouchstart="dodge3D()" onclick="finalChoice3D(false)">NO</button>
+    `;
+  }
+
+  function dodge3D() {
+    if (dodges < 5) {
+      const btn = document.getElementById('no-btn-3d');
+      btn.style.position = 'relative';
+      btn.style.left = (Math.random() * 140 - 70) + 'px';
+      btn.style.top = (Math.random() * 70 - 35) + 'px';
+      playBeep(140, 0.06, 'sawtooth');
+      dodges++;
+    }
+  }
+
+  function finalChoice3D(stayed) {
+    const diag = document.getElementById('final-dialogue');
+    const ctrl = document.getElementById('final-controls');
+    ctrl.innerHTML = "";
+    if (stayed) {
+      diag.style.color = "#006400";
+      diag.innerText = `Ήξερα ότι θα έλεγες ναι, ${userData.name}. Καλώς ήρθες στο παντοτινό μας σπίτι. ❤`;
+      playBeep(523, 0.15);
+      setTimeout(() => playBeep(659, 0.25), 160);
+    } else {
+      playBeep(65, 0.8, 'sawtooth');
+      diag.style.color = "red";
+      diag.innerText = `ΛΑΘΟΣ ΕΠΙΛΟΓΗ, ${userData.name.toUpperCase()}.\nΔεν σε ρώτησα στ' αλήθεια. Είσαι ήδη δικός μου για πάντα.`;
+    }
+  }
+</script>
+</body>
+</html>
